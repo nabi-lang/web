@@ -105,7 +105,7 @@ The hex that `nabi.css` ships; text and control colours carry their contrast on 
 | `--n` | #8a5300 (6.1:1) | #e8b96a (10.3:1) |
 | `--c` | #6b6268 (5.7:1) | #958b90 (5.7:1) |
 | `--f` | #6a3fb5 (6.8:1) | #c3a6ff (9.1:1) |
-| `--cli-sky` | #245e8f (6.6:1) | #7cc4ef (9.8:1) |
+| `--cli-pink` | #93356a (6.9:1) | #ec7fa9 (7.3:1) |
 | `--cli-red` | #b42a2a (6.2:1) | #ff7a7a (7.4:1) |
 | `--cli-amber` | #8a5300 (6.1:1) | #e8b96a (10.3:1) |
 | `--wm` | #1f1b1e (16.5:1) | #faf7f8 (17.6:1) |
@@ -130,7 +130,7 @@ Terminal transcripts (`.term`) reproduce nabic's own colours. On a dark terminal
 
 | Class | Token | nabic meaning |
 |---|---|---|
-| `.v`, `.g` | `--cli-sky` | status verbs (`Compiling`, `Finished`), the `-->` and `|` gutter |
+| `.v`, `.g` | `--cli-pink` | status verbs (`Compiling`, `Finished`), the `-->` and `|` gutter |
 | `.e` | `--cli-red` | `error[E...]` |
 | `.w` | `--cli-amber` | `warning[E...]` |
 | `.h` | `--acc` | `help:` |
