@@ -38,7 +38,7 @@ jobs:
           npm run check
       - name: Install the toolchain
         run: |
-          curl -fsSL https://nabi.sh | sh
+          curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh
           echo "$HOME/.nabi/bin" >> "$GITHUB_PATH"
       - name: Library tests
         working-directory: nabi
