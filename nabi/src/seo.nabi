@@ -1,0 +1,111 @@
+//! What search engines read besides the text: the tags a site is
+//! verified by, the language hint for engines that read
+//! Content-Language, and sitemaps that name each page's editions.
+
+use pkg::chrome::esc;
+use pkg::lang;
+use pkg::lang::Lang;
+
+/// The `<meta name>`s the search consoles verify a site by, in the
+/// order they are written: Google Search Console, Bing Webmaster Tools,
+/// Naver Search Advisor, Baidu Ziyuan, Yandex Webmaster.
+pub const VERIFY: [str; 5] = ["google-site-verification", "msvalidate.01", "naver-site-verification", "baidu-site-verification", "yandex-verification"];
+
+/// The verification tags of `codes`, a name of VERIFY to its code, in
+/// VERIFY's order; `""` when it is empty. A code per host where a
+/// console gives each host its own (nabi-lang.org and
+/// docs.nabi-lang.org): the codes separated by spaces, a tag each.
+pub fn verify_meta(codes: Dict<str, str>) -> str {
+    let b = StrBuf::new();
+    for name in VERIFY {
+        let v = codes.get(name) ?? continue;
+        for code in v.split_whitespace() {
+            b.push_str(f"<meta name=\"{name}\" content=\"{esc(code)}\">\n");
+        }
+    }
+    b.to_str()
+}
+
+/// The names in `codes` VERIFY does not know: a misspelt name would
+/// verify nothing, so a site's build stops on one.
+pub fn unknown_verify(codes: Dict<str, str>) -> List<str> {
+    let out: List<str> = List::new();
+    for k in codes.keys() {
+        if !VERIFY.contains(k) { out.push(k); }
+    }
+    out.sort();
+    out
+}
+
+/// The language a page in `l` declares in `<meta http-equiv>`, for the
+/// engines that read it over `lang` (Baidu, Bing): the region tags for
+/// Chinese (`zh-CN`, `zh-TW`), else the BCP 47 tag.
+pub fn content_language(l: Lang) -> str {
+    match l {
+        Lang::ZhHans => "zh-CN",
+        Lang::ZhHant => "zh-TW",
+        _ => l.code(),
+    }
+}
+
+/// A sitemap entry: the address, its last change (`""`: none) and the
+/// page in every language it is written in, itself included. Under
+/// two editions, no alternates.
+pub struct Url {
+    pub loc: str;
+    pub lastmod: str = "";
+    pub alts: List<(Lang, str)> = List::new();
+}
+
+/// A sitemap of `urls`, each with an `xhtml:link` per edition and
+/// `x-default` on the English one, as the pages' hreflang links say.
+pub fn sitemap(urls: List<Url>) -> str {
+    let b = StrBuf::new();
+    b.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n");
+    for u in urls {
+        b.push_str(f"<url><loc>{esc(u.loc)}</loc>");
+        if !u.lastmod.is_empty() { b.push_str(f"<lastmod>{esc(u.lastmod)}</lastmod>"); }
+        if u.alts.len() > 1 {
+            for l in lang::ALL {
+                for (m, href) in u.alts {
+                    if m == l { b.push_str(f"<xhtml:link rel=\"alternate\" hreflang=\"{l.code()}\" href=\"{esc(href)}\"/>"); }
+                }
+            }
+            for (m, href) in u.alts {
+                if m.is_en() { b.push_str(f"<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{esc(href)}\"/>"); }
+            }
+        }
+        b.push_str("</url>\n");
+    }
+    b.push_str("</urlset>\n");
+    b.to_str()
+}
+
+#[test]
+fn verification() {
+    let codes: Dict<str, str> = Dict::new();
+    assert(verify_meta(codes) == "", "none set");
+    codes.insert("yandex-verification", "y1");
+    codes.insert("google-site-verification", "g1 g2");
+    codes.insert("goggle-site-verification", "x");
+    let m = verify_meta(codes);
+    assert(m == "<meta name=\"google-site-verification\" content=\"g1\">\n<meta name=\"google-site-verification\" content=\"g2\">\n<meta name=\"yandex-verification\" content=\"y1\">\n", m);
+    assert(unknown_verify(codes) == ["goggle-site-verification"].to_list(), "misspelt");
+}
+
+#[test]
+fn languages() {
+    assert(content_language(Lang::ZhHans) == "zh-CN" && content_language(Lang::ZhHant) == "zh-TW" && content_language(Lang::Ko) == "ko" && content_language(Lang::En) == "en", "tags");
+}
+
+#[test]
+fn sitemaps() {
+    let en = "https://x.org/a";
+    let s = sitemap([
+        Url { loc: en, lastmod: "2026-11-29", alts: [(Lang::Ko, "https://x.org/ko/a"), (Lang::En, en)].to_list() },
+        Url { loc: "https://x.org/b&c" },
+    ].to_list());
+    assert(s.contains("xmlns:xhtml=\"http://www.w3.org/1999/xhtml\""), "namespace");
+    assert(s.contains("<url><loc>https://x.org/a</loc><lastmod>2026-11-29</lastmod><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://x.org/a\"/><xhtml:link rel=\"alternate\" hreflang=\"ko\" href=\"https://x.org/ko/a\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://x.org/a\"/></url>"), s);
+    assert(s.contains("<url><loc>https://x.org/b&amp;c</loc></url>"), "alone, escaped");
+}

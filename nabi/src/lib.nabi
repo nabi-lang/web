@@ -2,8 +2,9 @@
 //! files), `url` (canonical addresses), `kit` (the kit's files built in),
 //! `lang` (the sites' languages and the kit's words in each), `chrome`
 //! (the markup the sites share), `build` (the generators' file
-//! and attribute helpers) and `apidoc` (library sources scanned for API
-//! pages, and the pages' navigation).
+//! and attribute helpers), `apidoc` (library sources scanned for API
+//! pages, and the pages' navigation) and `seo` (verification tags,
+//! sitemaps).
 
 pub mod apidoc;
 pub mod build;
@@ -11,4 +12,5 @@ pub mod chrome;
 pub mod http;
 pub mod kit;
 pub mod lang;
+pub mod seo;
 pub mod url;
