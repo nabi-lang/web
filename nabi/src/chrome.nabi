@@ -7,6 +7,7 @@
 //! forms taking `ko: bool` are those for English and Korean.
 
 use pkg::lang;
+use pkg::seo;
 
 /// HTML-escaped `s`, for text and attribute values.
 pub fn esc(s: str) -> str {
@@ -75,9 +76,11 @@ pub struct Head {
     pub extra: str = "";
     /// A Korean page: Pretendard too (fonts_in).
     pub ko: bool = false;
-    /// The page's language, over `ko`: its fonts and its og:locale (none:
-    /// no og:locale).
+    /// The page's language, over `ko`: its fonts, its og:locale and its
+    /// Content-Language (none: neither of the last two).
     pub lang: lang::Lang | none = none;
+    /// og:type: `article` for a dated post.
+    pub og_type: str = "website";
 }
 
 /// `<head>` from the charset to the icons, theme.js blocking before the
@@ -89,6 +92,7 @@ pub fn head(h: Head) -> str {
     let og_url = if h.url.is_empty() { "" } else { f"<meta property=\"og:url\" content=\"{esc(h.url)}\">\n" };
     let l = h.lang ?? lang::of_ko(h.ko);
     let locale = if h.lang is none { "" } else { f"<meta property=\"og:locale\" content=\"{l.og_locale()}\">\n" };
+    let content_lang = if h.lang is none { "" } else { f"<meta http-equiv=\"Content-Language\" content=\"{seo::content_language(l)}\">\n" };
     f"<meta charset=\"utf-8\">
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <title>{esc(h.title)}</title>
@@ -96,7 +100,7 @@ pub fn head(h: Head) -> str {
 <meta name=\"theme-color\" content=\"#fcfbfb\">
 <script src=\"{(h.asset)("theme.js")}\"></script>
 <meta name=\"description\" content=\"{h.desc}\">
-{canonical}{h.extra}<meta property=\"og:type\" content=\"website\">
+{content_lang}{canonical}{h.extra}<meta property=\"og:type\" content=\"{esc(h.og_type)}\">
 {locale}<meta property=\"og:site_name\" content=\"{esc(h.site)}\">
 <meta property=\"og:title\" content=\"{esc(h.title)}\">
 <meta property=\"og:description\" content=\"{h.desc}\">
@@ -522,8 +526,11 @@ fn chinese() {
     let f = footer(Footer { home: "/", logo: "/logo.svg", tagline: hans.words().tagline, cols: cols, sites: sites, release: "0.1.4", lang: hans });
     assert(f.contains("<footer class=\"foot\" lang=\"zh-Hans\">") && f.contains(">首页</a>") && f.contains("aria-label=\"Nabi 网站\"") && f.contains("<p>规则清晰，如蝶般自由。</p>"), "footer");
     let h = head(Head { title: "t", site: "s", desc: "d", img: "i", img_w: 1i64, img_h: 1i64, alt: "", asset: |n| n, lang: hant });
-    assert(h.contains("<meta property=\"og:locale\" content=\"zh_TW\">") && !h.contains("pretendard"), "head");
-    assert(!head(Head { title: "t", site: "s", desc: "d", img: "i", img_w: 1i64, img_h: 1i64, alt: "", asset: |n| n, ko: true }).contains("og:locale"), "no og:locale without a lang");
+    assert(h.contains("<meta property=\"og:locale\" content=\"zh_TW\">") && h.contains("<meta http-equiv=\"Content-Language\" content=\"zh-TW\">") && h.contains("<meta property=\"og:type\" content=\"website\">") && !h.contains("pretendard"), "head");
+    let k = head(Head { title: "t", site: "s", desc: "d", img: "i", img_w: 1i64, img_h: 1i64, alt: "", asset: |n| n, ko: true });
+    assert(!k.contains("og:locale") && !k.contains("Content-Language"), "no og:locale or Content-Language without a lang");
+    let a = head(Head { title: "t", site: "s", desc: "d", img: "i", img_w: 1i64, img_h: 1i64, alt: "", asset: |n| n, lang: hans, og_type: "article" });
+    assert(a.contains("<meta property=\"og:type\" content=\"article\">") && a.contains("content=\"zh-CN\""), "article");
     let items = menu_items(hans, |m| if m == lang::Lang::Ko { "" } else { "/" + m.dir() + "x" });
     assert(items.len() == 3 && items[0].code == "en" && items[0].href == "/x" && items[1].href.is_empty() && items[2].href == "/zh-hant/x", "menu items");
     let m = lang_menu_for(hans, [Lang { code: "en", name: "English", href: "/x", sec: "a b" }, Lang { code: "zh-Hans", name: "简体中文" }]);
