@@ -40,6 +40,8 @@ jobs:
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh
           echo "$HOME/.nabi/bin" >> "$GITHUB_PATH"
+      - name: Check formatting
+        run: nabi fmt --check .
       - name: Library tests
         working-directory: nabi
         run: nabi test
