@@ -135,6 +135,10 @@ pub struct Words {
     pub docs: str;
     pub packages: str;
     pub playground: str;
+    /// The main nav (chrome::main_nav): its name, and the one item no
+    /// other field names.
+    pub main_nav: str;
+    pub download: str;
     /// Copy buttons.
     pub copy: str;
     pub copied: str;
@@ -176,6 +180,7 @@ pub const EN: Words = Words {
     theme: "Theme", system: "System", light: "Light", dark: "Dark",
     search: "Search",
     sites: "Nabi sites", home: "Home", docs: "Docs", packages: "Packages", playground: "Playground",
+    main_nav: "Main", download: "Download",
     copy: "Copy", copied: "Copied",
     reference: "Reference", ecosystem: "Ecosystem", project: "Project",
     guide: "Guide", examples: "Examples", error_codes: "Error codes", package_docs: "Package docs",
@@ -193,6 +198,7 @@ pub const KO: Words = Words {
     theme: "테마", system: "시스템", light: "라이트", dark: "다크",
     search: "검색",
     sites: "Nabi 사이트", home: "홈", docs: "문서", packages: "패키지", playground: "플레이그라운드",
+    main_nav: "주 메뉴", download: "내려받기",
     copy: "복사", copied: "복사됨",
     reference: "참조", ecosystem: "생태계", project: "프로젝트",
     guide: "가이드", examples: "예제", error_codes: "에러 코드", package_docs: "패키지 문서",
@@ -210,6 +216,7 @@ pub const ZH_HANS: Words = Words {
     theme: "主题", system: "跟随系统", light: "浅色", dark: "深色",
     search: "搜索",
     sites: "Nabi 网站", home: "首页", docs: "文档", packages: "包", playground: "Playground",
+    main_nav: "主菜单", download: "下载",
     copy: "复制", copied: "已复制",
     reference: "参考", ecosystem: "生态", project: "项目",
     guide: "指南", examples: "示例", error_codes: "错误码", package_docs: "包文档",
@@ -227,6 +234,7 @@ pub const ZH_HANT: Words = Words {
     theme: "主題", system: "跟隨系統", light: "淺色", dark: "深色",
     search: "搜尋",
     sites: "Nabi 網站", home: "首頁", docs: "文件", packages: "套件", playground: "Playground",
+    main_nav: "主選單", download: "下載",
     copy: "複製", copied: "已複製",
     reference: "參考", ecosystem: "生態系", project: "專案",
     guide: "指南", examples: "範例", error_codes: "錯誤碼", package_docs: "套件文件",

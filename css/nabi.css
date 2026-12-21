@@ -183,6 +183,16 @@
 .nav a{font-family:var(--mono);font-size:13px;color:var(--ink-2);padding:6px 10px;border-radius:var(--r)}
 .nav a.on,.nav a[aria-current]{color:var(--ink);background:var(--bg-2);font-weight:500}
 .nav a:hover{text-decoration:none;color:var(--ink)}
+/* a site's own links under its header (chrome::sub_nav): the docs'
+   sections, a package's links, the registry's pages; underlined as .tabs,
+   so they read apart from the main nav above */
+.subnav{border-bottom:1px solid var(--line);background:var(--bg)}
+.subnav .in{display:flex;align-items:center;gap:20px;height:44px;padding:0 24px;font-size:14px;line-height:20px;box-sizing:border-box}
+.subnav nav{display:flex;gap:20px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.subnav nav::-webkit-scrollbar{display:none}
+.subnav nav a{color:var(--ink-2);padding:12px 0;white-space:nowrap}
+.subnav nav a:hover{color:var(--ink);text-decoration:none}
+.subnav nav a[aria-current]{color:var(--ink);font-weight:500;box-shadow:inset 0 -2px 0 var(--acc)}
 .search{display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;border:1px solid var(--field-line);border-radius:var(--r);background:var(--panel);color:var(--ink-3);font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box}
 .search span{flex:1;text-align:left}
 .kbd{font-family:var(--mono);font-size:11px;line-height:16px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:var(--r);padding:0 5px;color:var(--ink-2);background:var(--bg)}

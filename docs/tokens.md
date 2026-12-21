@@ -215,7 +215,9 @@ Borders are 1px: `--line` between regions, `--line-2` on buttons and other contr
 | Class | What it is |
 |---|---|
 | `.hdr`, `.brand`, `.nav`, `.search`, `.kbd`, `.ib` | the shared header: mark and site name, section nav, search field with its shortcut, icon button. The active nav link is `.nav a[aria-current]` (or `.on`): `--ink`, weight 500, on `--bg-2` |
+| `.nav.main-nav` | the main nav every site's header carries (`chrome::main_nav`): Guide, Docs, Examples, Playground, Packages, Download, Roadmap, Community, the current one marked |
 | `.nav.sites` | the Nabi sites as header links (`chrome::header_sites`), styled like any nav |
+| `.subnav` | a site's own links in a bar under the header (`chrome::sub_nav`): the docs' sections, a package's links, the registry's pages; underlined like `.tabs`, current in `--acc` |
 | `.btn`, `.btn-2`, `.btn-sm` | primary, secondary and small buttons |
 | `.copy` | the Copy button (`chrome::copy_button`, `js/copy.ts`): quiet, says "Copied" for a moment |
 | `.chip`, `.chip-acc`, `.chip-new` | square-cornered metadata tags (a version, "latest", "Added in"); never decoration |
