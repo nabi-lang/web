@@ -1,5 +1,6 @@
 //! Markup the Nabi sites share: a page's <head>, the theme controls
-//! theme.js drives, the social links, the bar of Nabi sites, the footer,
+//! theme.js drives, the social links, the main nav and the bar of a site's
+//! own links under it, the bar of Nabi sites, the footer,
 //! and the <head> lines for fonts, icons and theme.js. Hrefs and text are
 //! escaped here; column links come as HTML.
 //!
@@ -8,6 +9,7 @@
 
 use pkg::lang;
 use pkg::seo;
+use pkg::url;
 
 /// HTML-escaped `s`, for text and attribute values.
 pub fn esc(s: str) -> str {
@@ -272,6 +274,79 @@ pub fn header_sites_for(s: Sites, l: lang::Lang) -> str {
     sites_nav_for(s, l).replace("<nav aria-label=", "<nav class=\"nav sites\" aria-label=")
 }
 
+/// Where the main nav's links go, from the page it is on. `docs` and
+/// `home` give the address of a page of the newest docs and of
+/// nabi-lang.org by its path, language directory included
+/// (`ko/learn/index.html`, `ko/download.html`): relative on their own
+/// site, absolute elsewhere (main_abs).
+pub struct Main {
+    pub docs: fn(str) -> str;
+    pub home: fn(str) -> str;
+    /// The playground's and the registry's home in the page's language.
+    pub playground: str;
+    pub registry: str;
+    /// The item of the page at hand (MAIN_KEYS); `""` for none.
+    pub current: str = "";
+}
+
+/// The main nav's items, in order.
+pub const MAIN_KEYS: [str; 8] = ["guide", "docs", "examples", "playground", "packages", "download", "roadmap", "community"];
+
+/// The main nav's links in `l`, the current one marked: the same eight
+/// on every Nabi site, each to its page in `l`.
+pub fn main_links(m: Main, l: lang::Lang) -> str {
+    let w = l.words();
+    let d = |p: str| (m.docs)(l.path(p));
+    let h = |p: str| (m.home)(l.path(p));
+    let b = StrBuf::new();
+    for (key, text, href) in [
+        ("guide", w.guide, d("learn/index.html")),
+        ("docs", w.docs, d("index.html")),
+        ("examples", w.examples, d("examples/index.html")),
+        ("playground", w.playground, m.playground),
+        ("packages", w.packages, m.registry),
+        ("download", w.download, h("download.html")),
+        ("roadmap", w.roadmap, h("roadmap.html")),
+        ("community", w.community, h("community.html")),
+    ] {
+        let cur = if key == m.current { " aria-current=\"page\"" } else { "" };
+        b.push_str(f"<a href=\"{esc(href)}\"{cur}>{text}</a>");
+    }
+    b.to_str()
+}
+
+/// The main nav every Nabi site's header carries; `attrs` go on the
+/// `<nav>` (` id="nav" class="nav main-nav"`).
+pub fn main_nav(m: Main, l: lang::Lang, attrs: str = "") -> str {
+    f"<nav{attrs} aria-label=\"{l.words().main_nav}\">{main_links(m, l)}</nav>"
+}
+
+/// Main for a page off nabi-lang.org and the docs: every address
+/// absolute and canonical, from the sites' roots (`https://nabi-lang.org`,
+/// `https://docs.nabi-lang.org/latest`, the registry's, the
+/// playground's; no trailing slash), each in `l`.
+pub fn main_abs(home: str, docs: str, registry: str, playground: str, l: lang::Lang, current: str) -> Main {
+    let tail = if l.is_en() { "" } else { "/" + l.slug() };
+    Main { docs: |p| under(docs, p), home: |p| under(home, p), playground: playground + tail, registry: registry + tail, current: current }
+}
+
+/// Page `p` (`ko/learn/index.html`) under site root `root`, canonical:
+/// `<root>/ko/learn`.
+fn under(root: str, p: str) -> str {
+    let c = url::canon(p);
+    if c.is_empty() { root } else { root + "/" + c }
+}
+
+/// A bar of a site's own links under its header (`.subnav`): the docs'
+/// sections, a package's links, the registry's pages. `label` names it,
+/// `items` are its `<a>`s (the current one with aria-current), `lead`
+/// is HTML before them (a package's name) and `tail` after them (the
+/// registry's search), `cls` the row's classes (`in`, or `frame in` on a
+/// framed site).
+pub fn sub_nav(label: str, items: str, lead: str = "", cls: str = "in", tail: str = "") -> str {
+    f"<div class=\"subnav\"><div class=\"{cls}\">{lead}<nav aria-label=\"{esc(label)}\">{items}</nav>{tail}</div></div>\n"
+}
+
 /// The body of a 404 page every Nabi site shares: a title, one plain
 /// sentence (HTML) and where to go instead, each `(href, text)`.
 pub fn not_found(title: str, sentence: str, links: List<(str, str)>) -> str {
@@ -507,6 +582,22 @@ fn footers() {
     assert(pb.contains("data-palette") && pb.contains("aria-label=\"검색\"") && pb.contains("class=\"ib pal-open\""), pb);
     let ps = palette_script("/palette.js?v=1", Palette { docs: "https://d/latest/", registry: "https://r" });
     assert(ps == "<script src=\"/palette.js?v=1\" data-docs=\"https://d/latest/\" data-registry=\"https://r\" defer></script>\n", ps);
+}
+
+#[test]
+fn main_nav_items() {
+    let abs = main_abs("https://nabi-lang.org", "https://docs.nabi-lang.org/latest", "https://packages.nabi-lang.org", "https://playground.nabi-lang.org", lang::Lang::En, "playground");
+    let en = main_nav(abs, lang::Lang::En, " id=\"nav\"");
+    assert(en.starts_with("<nav id=\"nav\" aria-label=\"Main\"><a href=\"https://docs.nabi-lang.org/latest/learn\">Guide</a><a href=\"https://docs.nabi-lang.org/latest\">Docs</a><a href=\"https://docs.nabi-lang.org/latest/examples\">Examples</a>"), en);
+    assert(en.contains("<a href=\"https://playground.nabi-lang.org\" aria-current=\"page\">Playground</a><a href=\"https://packages.nabi-lang.org\">Packages</a><a href=\"https://nabi-lang.org/download\">Download</a><a href=\"https://nabi-lang.org/roadmap\">Roadmap</a><a href=\"https://nabi-lang.org/community\">Community</a></nav>"), en);
+    assert(count(en, "<a ") == MAIN_KEYS.len() && count(en, "aria-current") == 1, "eight, one current");
+    let ko = main_links(main_abs("https://nabi-lang.org", "https://docs.nabi-lang.org/latest", "https://packages.nabi-lang.org", "https://playground.nabi-lang.org", lang::Lang::Ko, ""), lang::Lang::Ko);
+    assert(ko.contains("<a href=\"https://docs.nabi-lang.org/latest/ko\">문서</a>") && ko.contains("<a href=\"https://nabi-lang.org/ko/download\">내려받기</a>") && ko.contains("<a href=\"https://packages.nabi-lang.org/ko\">패키지</a>") && !ko.contains("aria-current"), ko);
+    let rel = main_links(Main { docs: |p| "../" + p, home: |p| p, playground: "https://playground.nabi-lang.org/zh-hant", registry: "https://packages.nabi-lang.org/zh-hant", current: "download" }, lang::Lang::ZhHant);
+    assert(rel.contains("<a href=\"../zh-hant/learn/index.html\">指南</a>") && rel.contains("<a href=\"zh-hant/download.html\" aria-current=\"page\">下載</a>"), rel);
+    assert(main_links(abs, lang::Lang::ZhHans).contains(">下载</a>") && main_nav(abs, lang::Lang::ZhHans).contains("aria-label=\"主菜单\""), "zh-Hans");
+    let s = sub_nav("Sections", "<a href=\"x\" aria-current=\"page\">X</a>", "<b>p</b>", "frame in", "<form></form>");
+    assert(s == "<div class=\"subnav\"><div class=\"frame in\"><b>p</b><nav aria-label=\"Sections\"><a href=\"x\" aria-current=\"page\">X</a></nav><form></form></div></div>\n", s);
 }
 
 #[test]
