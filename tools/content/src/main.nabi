@@ -10,11 +10,11 @@
 
 mod bundle;
 
+use snippets::Snippet;
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process;
-use snippets::Snippet;
 
 fn usage() {
     eprintln("usage: nabi-content check <dir> [filter]");
